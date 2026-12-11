@@ -2,7 +2,7 @@
 Contributors: quentinintuition
 Tags: job board, recruitment, custom post type, rest api, xml-rpc
 Requires at least: 5.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.5.1
 License: GPLv2 or later
