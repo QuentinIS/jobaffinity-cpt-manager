@@ -425,7 +425,17 @@ Le champ **Type de contenu** de la source JobAffinity est resté sur `post`. Cor
 Consultez l'article [J'ai une erreur de publication sur mon site WordPress](https://help.jobaffinity.fr/fr/articles/) de JobAffinity. Les causes les plus fréquentes :
 
 - Extension de sécurité (Wordfence, iThemes Security, Disable REST API) qui restreint `/wp-json/` : ajoutez une exception plutôt que d'ouvrir l'API entièrement.
-- En-tête HTTP `Authorization` filtré par l'hébergeur : sans lui, le mot de passe d'application n'atteint jamais WordPress.
+- En-tête HTTP `Authorization` filtré par l'hébergeur : sans lui, le mot de passe d'application n'atteint jamais WordPress, qui répond `rest_not_logged_in` à `GET /wp-json/wp/v2/users/me` même avec les bons identifiants, et `rest_cannot_create` à la création. Sur Apache, ajoutez en tête du `.htaccess`, avant `# BEGIN WordPress` :
+
+  ```apache
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+  <IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  </IfModule>
+  ```
+
+  Certains hébergeurs (Gandi Simple Hosting, par exemple) bannissent en plus l'IP qui accumule les échecs d'authentification : la connexion est alors coupée pendant la négociation TLS (`SSLZeroReturnError … EOF`), avant toute réponse HTTP. Demandez à l'hébergeur de lever le bannissement et de mettre l'IP de JobAffinity en liste blanche.
 - Mot de passe incorrect : régénérez le mot de passe d'application côté WordPress et mettez à jour la source JobAffinity.
 - Rôle insuffisant : le compte doit être au minimum Auteur.
 - En XML-RPC : `xmlrpc.php` bloqué par l'extension de sécurité. Plutôt que d'y ajouter une exception, basculez la source sur l'API REST.
@@ -441,6 +451,16 @@ Le plugin déclare pour vous les 22 clés JobAffinity (§5). Si une clé manque 
 1. listez ce que l'API expose réellement avec la commande `OPTIONS` du §8 ;
 2. ajoutez la clé manquante dans *Réglages → JobAffinity CPT Manager*, champ **Champs supplémentaires** (une clé par ligne ; le socle des 22 clés JobAffinity reste déclaré quoi qu'il arrive) ;
 3. ou envoyez-la via `custom_fields`, qui accepte n'importe quelle clé sans déclaration préalable.
+
+### « L'offre est créée (201) mais les champs envoyés dans `custom_fields` sont absents »
+
+Depuis la version 1.5.1, `custom_fields` et `meta_input` acceptent, en plus de l'objet `{ "job_id": "395253" }`, la forme liste héritée de XML-RPC :
+
+```json
+{ "custom_fields": [ { "key": "job_id", "value": "395253" }, { "key": "job_town", "value": "Asnières-sur-Seine" } ] }
+```
+
+Avant cette version, chaque entrée de la liste était ignorée sans erreur : l'offre était créée, vide de tout champ. Mettez le plugin à jour, puis republiez l'offre depuis JobAffinity.
 
 ### « Erreur `rest_invalid_type` sur `meta.job_salary_min` »
 

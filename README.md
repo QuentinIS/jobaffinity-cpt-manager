@@ -56,7 +56,9 @@ on the old post type. See [Changing the post type key](#changing-the-post-type-k
   remove the required set.
 - **Arbitrary fields** through a `custom_fields` REST field (aliased as
   `meta_input`), which accepts any key without pre-declaration, supports
-  multi-valued keys and deletes a key when sent `null`.
+  multi-valued keys and deletes a key when sent `null`. Both the object form
+  (`{"job_id": "1"}`) and the XML-RPC-style list form
+  (`[{"key": "job_id", "value": "1"}]`) are accepted.
 - **Optional interception** of incoming XML-RPC and REST publications carrying
   a `job_id` meta, re-routing them from `post` to the custom post type. This is
   a fallback: a JobAffinity source that names the post type publishes straight

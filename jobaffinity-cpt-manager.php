@@ -3,7 +3,7 @@
  * Plugin Name:       JobAffinity CPT Manager
  * Plugin URI:        https://github.com/QuentinIS/jobaffinity-cpt-manager
  * Description:       Receives job offers pushed by JobAffinity over the REST API or XML-RPC into a dedicated custom post type, with full custom field support.
- * Version:           1.5.0
+ * Version:           1.5.1
  * Requires at least: 5.6
  * Requires PHP:      7.4
  * Author:            Intuition Software
@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'CCPTM_VERSION', '1.5.0' );
+define( 'CCPTM_VERSION', '1.5.1' );
 define( 'CCPTM_OPTION_KEY', 'ccptm_settings' );
 define( 'CCPTM_PLUGIN_FILE', __FILE__ );
 define( 'CCPTM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

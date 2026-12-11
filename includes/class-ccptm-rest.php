@@ -188,7 +188,7 @@ class CCPTM_REST {
 			);
 		}
 
-		$value = (array) $value;
+		$value = self::normalize_fields( $value );
 
 		$post_id = is_object( $post ) && isset( $post->ID ) ? (int) $post->ID : 0;
 		if ( ! $post_id ) {
@@ -348,7 +348,11 @@ class CCPTM_REST {
 		foreach ( array( 'meta', 'custom_fields', 'meta_input', CCPTM_Easyposting::FIELD ) as $param ) {
 			$value = $request->get_param( $param );
 
-			if ( is_object( $value ) ) {
+			// custom_fields and meta_input may arrive as a list of key/value
+			// pairs; see normalize_fields().
+			if ( in_array( $param, array( 'custom_fields', 'meta_input' ), true ) ) {
+				$value = self::normalize_fields( $value );
+			} elseif ( is_object( $value ) ) {
 				$value = (array) $value;
 			}
 
@@ -358,6 +362,108 @@ class CCPTM_REST {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Brings custom_fields / meta_input to the key => value form.
+	 *
+	 * Two shapes are accepted:
+	 * - the object form, { "job_id": "395253", ... }, returned as it is;
+	 * - the list form borrowed from XML-RPC,
+	 *   [ { "key": "job_id", "value": "395253" }, ... ], which some clients
+	 *   send over REST unchanged. Without this conversion every entry would be
+	 *   skipped for its numeric key and the post would be created with no
+	 *   meta at all, without any error.
+	 *
+	 * In the list form, a key given several times becomes a list of values,
+	 * stored as several meta rows as XML-RPC does. Entries without a usable
+	 * "key" (such as the XML-RPC { "id": 12 } that targets an existing meta)
+	 * are dropped.
+	 *
+	 * @param mixed $value Field value received.
+	 * @return array Key => value; empty when the value is not a structure.
+	 */
+	public static function normalize_fields( $value ) {
+		if ( is_object( $value ) ) {
+			$value = (array) $value;
+		}
+
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		if ( empty( $value ) || ! self::looks_like_pair_list( $value ) ) {
+			return $value;
+		}
+
+		$grouped = array();
+
+		foreach ( $value as $pair ) {
+			$pair = (array) $pair;
+
+			if ( ! isset( $pair['key'] ) || ! is_scalar( $pair['key'] ) || '' === (string) $pair['key'] ) {
+				continue;
+			}
+
+			$grouped[ (string) $pair['key'] ][] = array_key_exists( 'value', $pair ) ? $pair['value'] : '';
+		}
+
+		$out = array();
+
+		foreach ( $grouped as $key => $values ) {
+			$out[ $key ] = 1 === count( $values ) ? $values[0] : $values;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Is the value a list of { key, value } pairs?
+	 *
+	 * Every entry must be a structure carrying a "key": a list of plain
+	 * values is not mistaken for pairs.
+	 *
+	 * @param array $value Value to test.
+	 * @return bool
+	 */
+	private static function looks_like_pair_list( $value ) {
+		if ( ! self::is_list_static( $value ) ) {
+			return false;
+		}
+
+		foreach ( $value as $entry ) {
+			if ( is_object( $entry ) ) {
+				$entry = (array) $entry;
+			}
+
+			if ( ! is_array( $entry ) || ! array_key_exists( 'key', $entry ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Static counterpart of is_list(), for normalize_fields().
+	 *
+	 * @param mixed $arr Value to test.
+	 * @return bool
+	 */
+	private static function is_list_static( $arr ) {
+		if ( ! is_array( $arr ) ) {
+			return false;
+		}
+		if ( function_exists( 'array_is_list' ) ) {
+			return array_is_list( $arr );
+		}
+		$i = 0;
+		foreach ( $arr as $k => $_v ) {
+			if ( $k !== $i++ ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -411,18 +517,6 @@ class CCPTM_REST {
 	 * @return bool
 	 */
 	private function is_list( $arr ) {
-		if ( ! is_array( $arr ) ) {
-			return false;
-		}
-		if ( function_exists( 'array_is_list' ) ) {
-			return array_is_list( $arr );
-		}
-		$i = 0;
-		foreach ( $arr as $k => $_v ) {
-			if ( $k !== $i++ ) {
-				return false;
-			}
-		}
-		return true;
+		return self::is_list_static( $arr );
 	}
 }

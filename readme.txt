@@ -4,7 +4,7 @@ Tags: job board, recruitment, custom post type, rest api, xml-rpc
 Requires at least: 5.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,6 +91,9 @@ No. It makes no outbound HTTP request at all. Communication is one-way: JobAffin
 
 == Changelog ==
 
+= 1.5.1 =
+* `custom_fields` and `meta_input` also accept the list form borrowed from XML-RPC, `[{"key": "job_id", "value": "395253"}, ...]`. Before, every entry of such a list was silently skipped: the offer was created with no custom field at all. A key given several times is stored as several values. REST interception recognises `job_id` in that form too.
+
 = 1.5.0 =
 * New `easyposting_fields` REST field: JobAffinity sends the field names with their values, so no key has to be declared any more. Keys are restricted to `job_*`, `custom_*` and `apply_url`, protected meta is never written, and payloads are capped at 100 keys and rejected before the post is created. Fields arrive in a `standard` and a `custom` basket; `custom` keys are stored with a `custom_` prefix.
 * Keys in that namespace which a publication no longer carries are deleted. Filters `ccptm_easyposting_sweep` and `ccptm_easyposting_sweep_keys` turn this off or narrow it.
@@ -116,6 +119,9 @@ No. It makes no outbound HTTP request at all. Communication is one-way: JobAffin
 * Released privately, before the plugin was published on WordPress.org.
 
 == Upgrade Notice ==
+
+= 1.5.1 =
+Fixes offers created over REST with empty custom fields when `custom_fields` is sent as a list of key/value pairs. Republish the affected offers after updating.
 
 = 1.5.0 =
 Adds the channel JobAffinity now publishes through. Existing connections keep working. The `custom_fields` REST field is no longer readable anonymously: a front end reading it without authentication should use `meta` or authenticate.
